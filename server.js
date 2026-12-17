@@ -192,6 +192,7 @@ const MIME = {
   '.mov': 'video/quicktime',
   '.webm': 'video/webm',
   '.mkv': 'video/x-matroska',
+  '.mp3': 'audio/mpeg',
 };
 
 function mimeFor(file) {
@@ -353,13 +354,14 @@ async function trim(req, res) {
     return json(res, 400, { error: 'bad json' });
   }
 
-  const { input, start, end, output, reencode, overwrite } = opts;
+  const { input, start, end, output, reencode, overwrite, audio } = opts;
   const src = allowed(input);
   const dst = allowed(output);
   if (!src || !fs.existsSync(src)) return json(res, 400, { error: 'input not found inside an allowed root' });
   if (!output) return json(res, 400, { error: 'no output path' });
   if (!dst) return json(res, 400, { error: 'output is outside the allowed roots' });
   if (src === dst) return json(res, 400, { error: 'output must differ from input' });
+  if (audio && path.extname(dst).toLowerCase() !== '.mp3') return json(res, 400, { error: 'audio output must end in .mp3' });
   if (fs.existsSync(dst) && !overwrite) return json(res, 409, { error: `${dst} already exists — tick overwrite to replace it` });
 
   // Keep timestamps numeric so they can never arrive looking like an ffmpeg flag.
@@ -369,7 +371,12 @@ async function trim(req, res) {
   if (to != null && (!Number.isFinite(to) || to <= from)) return json(res, 400, { error: 'bad end time' });
 
   const args = ['-hide_banner', '-y'];
-  if (reencode) {
+  if (audio) {
+    // Audio only: drop video, encode to VBR mp3. Decoding makes the input seek exact.
+    args.push('-ss', String(from));
+    if (to != null) args.push('-to', String(to));
+    args.push('-i', src, '-vn', '-map', '0:a:0', '-c:a', 'libmp3lame', '-q:a', '2');
+  } else if (reencode) {
     // Accurate cut: seek after -i so the decoder trims at the exact frame.
     args.push('-i', src, '-ss', String(from));
     if (to != null) args.push('-to', String(to));

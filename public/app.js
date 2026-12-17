@@ -320,7 +320,12 @@ function offerDownload(file) {
   if (el('autodl').checked) link.click();
 }
 
-async function trim() {
+// Same output name with its extension swapped to .mp3.
+function audioOutput(output) {
+  return output.replace(/\.[^.\\/]*$/, '') + '.mp3';
+}
+
+async function trim({ audio = false } = {}) {
   if (state.running) return;
   if (!state.file) return setStatus('pick a file first', 'err');
 
@@ -335,14 +340,16 @@ async function trim() {
     input: state.file,
     start: start.toFixed(3),
     end: end == null ? '' : end.toFixed(3),
-    output: el('output').value.trim(),
+    output: audio ? audioOutput(el('output').value.trim()) : el('output').value.trim(),
     reencode: el('reencode').checked,
+    audio,
     overwrite: el('overwrite').checked,
   };
 
   state.running = true;
   el('trim').disabled = true;
-  setStatus('running ffmpeg…');
+  el('extractAudio').disabled = true;
+  setStatus(audio ? 'extracting audio…' : 'running ffmpeg…');
   el('log').textContent = '';
   el('download').hidden = true;
 
@@ -361,6 +368,7 @@ async function trim() {
   } finally {
     state.running = false;
     el('trim').disabled = false;
+    el('extractAudio').disabled = false;
   }
 }
 
@@ -565,7 +573,8 @@ el('markEnd').onclick = () => mark('end');
 el('seekStart').onclick = () => seekTo('start');
 el('seekEnd').onclick = () => seekTo('end');
 el('snap').onclick = snapStart;
-el('trim').onclick = trim;
+el('trim').onclick = () => trim();
+el('extractAudio').onclick = () => trim({ audio: true });
 el('output').oninput = () => (el('output').dataset.touched = '1');
 el('start').oninput = syncTimeline;
 el('end').oninput = syncTimeline;

@@ -29,6 +29,12 @@ no token in the URL.
 | `YTDLP`       | `yt-dlp`             | Path to the binary. Only needed for video links.      |
 | `YTDLP_MAX_HEIGHT` | `1080`          | Highest resolution fetched from a link.               |
 
+## Audio only
+
+**Extract audio (mp3)** saves the marked in/out segment as an mp3 instead of a
+video. It uses the output path with its extension changed to `.mp3`, encodes
+with LAME VBR quality 2 (about 190 kbps), and downloads like a trim does.
+
 ## Video links
 
 Paste a YouTube, Instagram or Facebook link (or anything else yt-dlp supports)
